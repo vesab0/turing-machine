@@ -2,16 +2,14 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from enigma_ui_logic import (letter_to_num, num_to_letter,
                     rotor_forward, rotor_backward,
-                    enigma_step, step_rotors, ROTOR_WIRINGS)
-
-# ─── Additional rotors & reflectors (not in original script) ────────────────────
+                    enigma_step, step_rotors)
 
 ROTORS = {
-    "I":   {"wiring": ROTOR_WIRINGS["I"],               "notch": "Q"},
-    "II":  {"wiring": ROTOR_WIRINGS["II"],              "notch": "E"},
-    "III": {"wiring": ROTOR_WIRINGS["III"],             "notch": "V"},
-    "IV":  {"wiring": "ESOVPZJAYQUIRHXLNFTGKDCMWB",    "notch": "J"},
-    "V":   {"wiring": "VZBRGITYUPSDNHLXAWMJQOFECK",     "notch": "Z"},
+    "I":   {"wiring": "EKMFLGDQVZNTOWYHXUSPAIBRCJ"},
+    "II":  {"wiring": "AJDKSIRUXBLHWTMCQGZNPYFVOE"},
+    "III": {"wiring": "BDFHJLCPRTXVZNYEIWGAKMUSQO"},
+    "IV":  {"wiring": "ESOVPZJAYQUIRHXLNFTGKDCMWB"},
+    "V":   {"wiring": "VZBRGITYUPSDNHLXAWMJQOFECK"},
 }
 
 REFLECTORS = {
@@ -20,8 +18,6 @@ REFLECTORS = {
     "UKW-C": "FVPJIAOYEDRZXWGCTKUQSBNMHL",
 }
 
-
-# ─── GUI ────────────────────────────────────────────────────────────────────────
 
 class EnigmaApp(tk.Tk):
     def __init__(self):
@@ -43,8 +39,6 @@ class EnigmaApp(tk.Tk):
 
         self._build_ui()
         self._refresh_rotor_display()
-
-    # ── Layout ──────────────────────────────────────────────────────────────────
 
     def _build_ui(self):
         title_frame = tk.Frame(self, bg="#1a1008")
@@ -69,8 +63,6 @@ class EnigmaApp(tk.Tk):
         self._build_lampboard(right)
         self._build_keyboard(right)
         self._build_io_section(right)
-
-    # ── Rotor Section ───────────────────────────────────────────────────────────
 
     def _build_rotor_section(self, parent):
         f = self._panel(parent, "ROTORS & REFLECTOR")
@@ -114,8 +106,6 @@ class EnigmaApp(tk.Tk):
                   activebackground="#5a3d10", activeforeground="#f5c518",
                   relief="flat", bd=0, cursor="hand2", padx=8, pady=3).pack(pady=(2, 6))
 
-    # ── Plugboard ───────────────────────────────────────────────────────────────
-
     def _build_plugboard_section(self, parent):
         f = self._panel(parent, "STECKERBRETT (PLUGBOARD)")
         f.pack(fill="x", pady=(0, 8))
@@ -149,8 +139,6 @@ class EnigmaApp(tk.Tk):
         self.plug_display.pack(fill="x", padx=8, pady=4)
         self._refresh_plugboard_display()
 
-    # ── Lampboard ───────────────────────────────────────────────────────────────
-
     def _build_lampboard(self, parent):
         f = self._panel(parent, "LAMPENFELD (LAMPBOARD)")
         f.pack(fill="x", pady=(0, 6))
@@ -173,8 +161,6 @@ class EnigmaApp(tk.Tk):
             lbl.configure(fg="#4a3a1a", bg="#1e160a")
         if letter and letter in self.lamps:
             self.lamps[letter].configure(fg="#1a1008", bg="#f5c518")
-
-    # ── Keyboard ────────────────────────────────────────────────────────────────
 
     def _build_keyboard(self, parent):
         f = self._panel(parent, "TASTATUR (KEYBOARD)")
@@ -206,8 +192,6 @@ class EnigmaApp(tk.Tk):
         self.bind("<Key>", self._on_key)
         self.focus_set()
 
-    # ── I/O Section ─────────────────────────────────────────────────────────────
-
     def _build_io_section(self, parent):
         f = self._panel(parent, "MESSAGE")
         f.pack(fill="x", pady=(0, 6))
@@ -229,8 +213,6 @@ class EnigmaApp(tk.Tk):
                   font=self.font_small, bg="#3d1010", fg="#e05050",
                   activebackground="#5a1010", relief="flat", bd=0,
                   cursor="hand2", padx=10, pady=3).pack(side="left", padx=4)
-
-    # ── Helpers ─────────────────────────────────────────────────────────────────
 
     def _panel(self, parent, title):
         outer = tk.Frame(parent, bg="#6b4f1a", bd=1, relief="flat")
@@ -254,9 +236,6 @@ class EnigmaApp(tk.Tk):
 
     def _get_rotor_wirings(self):
         return [ROTORS[v.get()]["wiring"] for v in self.rotor_vars]
-
-    def _get_rotor_notches(self):
-        return [ROTORS[v.get()]["notch"] for v in self.rotor_vars]
 
     def _get_rings(self):
         return [letter_to_num(v.get()) for v in self.ring_vars]
@@ -319,7 +298,7 @@ class EnigmaApp(tk.Tk):
         self._refresh_plugboard_display()
 
     def _key_press(self, letter):
-        self.positions = step_rotors(self.positions, self._get_rotor_wirings(), self._get_rotor_notches())
+        self.positions = step_rotors(self.positions)
         out = enigma_step(letter, self._get_rotor_wirings(), self.positions,
                           self._get_rings(), REFLECTORS[self.ref_var.get()], self.plugboard)
         self._append_text(self.input_text, letter)
@@ -362,19 +341,6 @@ class EnigmaApp(tk.Tk):
             txt.configure(state="disabled")
         self._reset_positions()
         self._light_lamp(None)
-
-    def _encode_from_input(self):
-        raw = self.bulk_entry.get().upper()
-        if not raw:
-            messagebox.showinfo("Encode", "Type something in the Quick field first.")
-            return
-        self._full_reset()
-        for ch in raw:
-            if ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
-                self._key_press(ch)
-            elif ch == " ":
-                self._type_space()
-        self.bulk_entry.delete(0, "end")
 
 
 if __name__ == "__main__":

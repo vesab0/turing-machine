@@ -45,7 +45,7 @@ def enigma(letter, r1_pos, r2_pos, r3_pos):
     letter = rotor_forward(rotor_III, letter, r3_pos)
     letter = rotor_forward(rotor_II,  letter, r2_pos)
     letter = rotor_forward(rotor_I,   letter, r1_pos)
-    #letter = reflector[letter_to_num(letter)]
+    letter = reflector[letter_to_num(letter)]
     letter = rotor_backward(rotor_I,   letter, r1_pos)
     letter = rotor_backward(rotor_II,  letter, r2_pos)
     letter = rotor_backward(rotor_III, letter, r3_pos)
